@@ -111,6 +111,20 @@
       margin-top: 16px;
     }
     .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-reset {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #d1d5db;
+      border-radius: 12px;
+      background: #f9fafb;
+      color: #374151;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .btn-reset:hover { background: #f3f4f6; }
+    .btn-reset:disabled { opacity: 0.45; cursor: not-allowed; }
     .status {
       margin-top: 16px;
       padding: 14px;
@@ -160,6 +174,7 @@
     <audio id="previewAudio" controls style="display:none;"></audio>
 
     <button id="btnSend" class="btn-send" type="button" disabled>Invia e Smista</button>
+    <button id="btnReset" class="btn-reset" type="button" disabled>Nuova registrazione</button>
 
     <div id="statusBox" class="status"></div>
   </div>
@@ -184,6 +199,7 @@
     let tokenClient = null;
     let accessToken = null;
     let mediaRecorder = null;
+    let activeStream = null;
     let chunks = [];
     let currentBlob = null;
     let currentFileName = null;
@@ -195,6 +211,7 @@
     const userLabel = document.getElementById('userLabel');
     const btnMic = document.getElementById('btnMic');
     const btnSend = document.getElementById('btnSend');
+    const btnReset = document.getElementById('btnReset');
     const fileInput = document.getElementById('fileInput');
     const fileLabel = document.getElementById('fileLabel');
     const previewAudio = document.getElementById('previewAudio');
@@ -216,6 +233,49 @@
       }
     }
 
+    function clearStatus() {
+      statusBox.className = 'status';
+      statusBox.textContent = '';
+    }
+
+    function fermaStreamMicrofono() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+    }
+
+    function resetRegistratore(mantieniEsito) {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.onstop = null;
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+      mediaRecorder = null;
+      isRecording = false;
+      chunks = [];
+      currentBlob = null;
+      currentFileName = null;
+      fermaStreamMicrofono();
+
+      fileInput.value = '';
+      previewAudio.pause();
+      previewAudio.removeAttribute('src');
+      previewAudio.style.display = 'none';
+
+      btnMic.textContent = 'Registra';
+      btnMic.classList.remove('recording');
+      btnMic.disabled = !accessToken;
+      btnSend.disabled = true;
+      btnReset.disabled = !accessToken;
+
+      if (!mantieniEsito) {
+        clearStatus();
+        if (accessToken) {
+          setStatus('info', 'Pronto per una nuova nota vocale.');
+        }
+      }
+    }
+
     function aggiornaStatoLogin(connesso) {
       if (connesso) {
         btnLogin.style.display = 'none';
@@ -223,13 +283,16 @@
         btnMic.disabled = false;
         fileInput.disabled = false;
         fileLabel.style.opacity = '1';
+        btnReset.disabled = false;
       } else {
+        resetRegistratore(true);
         btnLogin.style.display = 'block';
         userBadge.style.display = 'none';
         btnMic.disabled = true;
         fileInput.disabled = true;
         fileLabel.style.opacity = '0.5';
         btnSend.disabled = true;
+        btnReset.disabled = true;
       }
     }
 
@@ -267,20 +330,25 @@
       setStatus('info', 'Disconnesso.');
     });
 
+    btnReset.addEventListener('click', () => {
+      resetRegistratore(false);
+    });
+
     function impostaAudio(blob, fileName) {
       currentBlob = blob;
       currentFileName = fileName;
       previewAudio.src = URL.createObjectURL(blob);
       previewAudio.style.display = 'block';
+      btnReset.disabled = false;
       if (accessToken) btnSend.disabled = false;
     }
 
     btnMic.addEventListener('click', async () => {
       if (!isRecording) {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           chunks = [];
-          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder = new MediaRecorder(activeStream);
 
           mediaRecorder.ondataavailable = (e) => {
             if (e.data && e.data.size > 0) chunks.push(e.data);
@@ -290,16 +358,18 @@
             const mime = mediaRecorder.mimeType || 'audio/webm';
             const ext = mime.includes('ogg') ? 'ogg' : 'webm';
             const blob = new Blob(chunks, { type: mime });
+            fermaStreamMicrofono();
             impostaAudio(blob, 'vocale_' + Date.now() + '.' + ext);
-            stream.getTracks().forEach(t => t.stop());
           };
 
           mediaRecorder.start();
           isRecording = true;
           btnMic.textContent = 'Stop';
           btnMic.classList.add('recording');
+          btnSend.disabled = true;
           setStatus('info', 'Sto ascoltando... tocca Stop quando hai finito.');
         } catch (err) {
+          fermaStreamMicrofono();
           setStatus('err', 'Permesso microfono negato: ' + err.message);
         }
       } else {
@@ -318,7 +388,6 @@
       setStatus('info', 'File caricato: ' + file.name);
     });
 
-    // 1. Ottiene o crea la cartella "Note Vocali AI" nel Drive dell'utente
     async function ottieniOCreaCartellaUtente() {
       const q = encodeURIComponent("name = 'Note Vocali AI' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
       const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
@@ -345,7 +414,6 @@
       return folderData.id;
     }
 
-    // 2. Carica il file audio nella cartella Drive dell'utente
     async function salvaAudioSuDriveUtente(blob, fileName, folderId) {
       const metadata = {
         name: '[PROCESSATO] ' + fileName,
@@ -366,7 +434,6 @@
       return data;
     }
 
-    // 3. Crea un nuovo Google Doc nella cartella dell'utente
     async function creaDocUtente(appunto, folderId) {
       const ora = new Date().toLocaleString('it-IT');
       const titoloDoc = `${ora} - ${appunto.titolo || 'Nota vocale'}`;
@@ -405,7 +472,6 @@
       return docFile.webViewLink || `https://docs.google.com/document/d/${docFile.id}/edit`;
     }
 
-    // 4. Crea l'evento sul Google Calendar principale dell'utente
     async function creaEventoCalendarUtente(appuntamento) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome';
       const eventBody = {
@@ -431,6 +497,7 @@
     btnSend.addEventListener('click', () => {
       if (!currentBlob || !accessToken) return;
       btnSend.disabled = true;
+      btnMic.disabled = true;
       setStatus('info', 'Analisi con Gemini in corso...');
 
       const reader = new FileReader();
@@ -439,7 +506,6 @@
         const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
 
         try {
-          // Chiamata ad Apps Script per la sola analisi AI
           const aiRes = await fetch(APPS_SCRIPT_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -482,9 +548,10 @@
               'Apri il Google Doc →'
             );
           }
+          btnMic.disabled = false;
         } catch (err) {
           setStatus('err', 'Errore: ' + err.message);
-        } finally {
+          btnMic.disabled = false;
           btnSend.disabled = false;
         }
       };

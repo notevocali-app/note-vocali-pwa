@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Note Vocali AI</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f3f4f6;
+      color: #111827;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+      box-sizing: border-box;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 6px 0; text-align: center; }
+    p.sub { font-size: 0.9rem; color: #6b7280; text-align: center; margin: 0 0 20px 0; }
+    .auth-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .btn-google {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .user-badge {
+      font-size: 0.85rem;
+      color: #065f46;
+      background: #ecfdf5;
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-logout {
+      background: transparent;
+      border: none;
+      color: #dc2626;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .mic-wrapper {
+      display: flex;
+      justify-content: center;
+      margin: 18px 0;
+    }
+    .btn-mic {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: none;
+      background: #ef4444;
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+      transition: transform 0.15s, background 0.2s;
+    }
+    .btn-mic:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .btn-mic.recording {
+      background: #1f2937;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .btn-send {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+    .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
+    .status {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .status.info { display: block; background: #eff6ff; color: #1e40af; }
+    .status.ok { display: block; background: #ecfdf5; color: #065f46; }
+    .status.err { display: block; background: #fef2f2; color: #991b1b; }
+    .result-link {
+      display: inline-block;
+      margin-top: 8px;
+      color: #1d4ed8;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+    audio { width: 100%; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <h1>Note Vocali AI</h1>
+    <p class="sub">Accedi con Google per salvare su Drive, Docs e Calendar del tuo account.</p>
+
+    <div class="auth-box">
+      <button id="btnLogin" class="btn-google" type="button">Accedi con Google</button>
+      <div id="userBadge" class="user-badge">
+        <span id="userLabel">Account Google collegato</span>
+        <button id="btnLogout" class="btn-logout" type="button">Disconnetti</button>
+      </div>
+    </div>
+
+    <div class="mic-wrapper">
+      <button id="btnMic" class="btn-mic" type="button" disabled>Registra</button>
+    </div>
+
+    <div style="text-align:center; margin-top:8px;">
+      <label id="fileLabel" for="fileInput" style="font-size:0.85rem; color:#2563eb; text-decoration:underline; cursor:pointer; opacity:0.5;">
+        Oppure carica un file audio dal telefono
+      </label>
+      <input id="fileInput" type="file" accept="audio/*,.opus" style="display:none;" disabled />
+    </div>
+
+    <audio id="previewAudio" controls style="display:none;"></audio>
+
+    <button id="btnSend" class="btn-send" type="button" disabled>Invia e Smista</button>
+
+    <div id="statusBox" class="status"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAZIONE: SOSTITUISCI QUESTI DUE VALORI CON I TUOI
+    // =========================================================================
+    const GOOGLE_CLIENT_ID = '338741377434-enits2vihdnknne8jkcunamos9sgb4jl.apps.googleusercontent.com';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyxqq3hy4Bgp8yERJXNngl9jGsFd_psCIZctQr6o8DaoQUWMWvW8VY8BU6xacHPihgA/exec';
+
+    const SCOPES = [
+      'https://www.googleapis.com/auth/drive.file',
+      'https://www.googleapis.com/auth/documents',
+      'https://www.googleapis.com/auth/calendar.events'
+    ].join(' ');
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    let tokenClient = null;
+    let accessToken = null;
+    let mediaRecorder = null;
+    let chunks = [];
+    let currentBlob = null;
+    let currentFileName = null;
+    let isRecording = false;
+
+    const btnLogin = document.getElementById('btnLogin');
+    const btnLogout = document.getElementById('btnLogout');
+    const userBadge = document.getElementById('userBadge');
+    const userLabel = document.getElementById('userLabel');
+    const btnMic = document.getElementById('btnMic');
+    const btnSend = document.getElementById('btnSend');
+    const fileInput = document.getElementById('fileInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const previewAudio = document.getElementById('previewAudio');
+    const statusBox = document.getElementById('statusBox');
+
+    function setStatus(type, text, linkUrl, linkText) {
+      statusBox.className = 'status ' + type;
+      statusBox.textContent = text;
+      if (linkUrl) {
+        const br = document.createElement('br');
+        const a = document.createElement('a');
+        a.href = linkUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'result-link';
+        a.textContent = linkText || 'Apri collegamento';
+        statusBox.appendChild(br);
+        statusBox.appendChild(a);
+      }
+    }
+
+    function aggiornaStatoLogin(connesso) {
+      if (connesso) {
+        btnLogin.style.display = 'none';
+        userBadge.style.display = 'flex';
+        btnMic.disabled = false;
+        fileInput.disabled = false;
+        fileLabel.style.opacity = '1';
+      } else {
+        btnLogin.style.display = 'block';
+        userBadge.style.display = 'none';
+        btnMic.disabled = true;
+        fileInput.disabled = true;
+        fileLabel.style.opacity = '0.5';
+        btnSend.disabled = true;
+      }
+    }
+
+    window.onload = () => {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: SCOPES,
+        callback: (tokenResponse) => {
+          if (tokenResponse.error) {
+            setStatus('err', 'Errore autenticazione Google: ' + tokenResponse.error);
+            return;
+          }
+          accessToken = tokenResponse.access_token;
+          userLabel.textContent = 'Connesso a Google';
+          aggiornaStatoLogin(true);
+          setStatus('info', 'Accesso effettuato! Ora puoi registrare o caricare un audio.');
+        }
+      });
+    };
+
+    btnLogin.addEventListener('click', () => {
+      if (!tokenClient) {
+        setStatus('err', 'Libreria Google non ancora caricata, riprova tra un attimo.');
+        return;
+      }
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    });
+
+    btnLogout.addEventListener('click', () => {
+      if (accessToken) {
+        google.accounts.oauth2.revoke(accessToken, () => {});
+      }
+      accessToken = null;
+      aggiornaStatoLogin(false);
+      setStatus('info', 'Disconnesso.');
+    });
+
+    function impostaAudio(blob, fileName) {
+      currentBlob = blob;
+      currentFileName = fileName;
+      previewAudio.src = URL.createObjectURL(blob);
+      previewAudio.style.display = 'block';
+      if (accessToken) btnSend.disabled = false;
+    }
+
+    btnMic.addEventListener('click', async () => {
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          chunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const mime = mediaRecorder.mimeType || 'audio/webm';
+            const ext = mime.includes('ogg') ? 'ogg' : 'webm';
+            const blob = new Blob(chunks, { type: mime });
+            impostaAudio(blob, 'vocale_' + Date.now() + '.' + ext);
+            stream.getTracks().forEach(t => t.stop());
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          btnMic.textContent = 'Stop';
+          btnMic.classList.add('recording');
+          setStatus('info', 'Sto ascoltando... tocca Stop quando hai finito.');
+        } catch (err) {
+          setStatus('err', 'Permesso microfono negato: ' + err.message);
+        }
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btnMic.textContent = 'Registra';
+        btnMic.classList.remove('recording');
+        setStatus('info', 'Registrazione pronta. Premi "Invia e Smista".');
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      impostaAudio(file, file.name);
+      setStatus('info', 'File caricato: ' + file.name);
+    });
+
+    // 1. Ottiene o crea la cartella "Note Vocali AI" nel Drive dell'utente
+    async function ottieniOCreaCartellaUtente() {
+      const q = encodeURIComponent("name = 'Note Vocali AI' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
+      const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      const searchData = await searchRes.json();
+      if (searchData.files && searchData.files.length > 0) {
+        return searchData.files[0].id;
+      }
+
+      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: 'Note Vocali AI',
+          mimeType: 'application/vnd.google-apps.folder'
+        })
+      });
+      const folderData = await createRes.json();
+      if (!createRes.ok) throw new Error(folderData.error?.message || 'Errore creazione cartella Drive');
+      return folderData.id;
+    }
+
+    // 2. Carica il file audio nella cartella Drive dell'utente
+    async function salvaAudioSuDriveUtente(blob, fileName, folderId) {
+      const metadata = {
+        name: '[PROCESSATO] ' + fileName,
+        parents: [folderId]
+      };
+
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      form.append('file', blob);
+
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: form
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Errore caricamento audio su Drive');
+      return data;
+    }
+
+    // 3. Crea un nuovo Google Doc nella cartella dell'utente
+    async function creaDocUtente(appunto, folderId) {
+      const ora = new Date().toLocaleString('it-IT');
+      const titoloDoc = `${ora} - ${appunto.titolo || 'Nota vocale'}`;
+
+      const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,webViewLink', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: titoloDoc,
+          mimeType: 'application/vnd.google-apps.document',
+          parents: [folderId]
+        })
+      });
+      const docFile = await createRes.json();
+      if (!createRes.ok) throw new Error(docFile.error?.message || 'Errore creazione Google Doc');
+
+      const testo = `${appunto.titolo || 'Nota vocale'}\nData: ${ora}\n\n${appunto.contenuto || ''}\n`;
+      const updateRes = await fetch(`https://docs.googleapis.com/v1/documents/${docFile.id}:batchUpdate`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          requests: [{ insertText: { location: { index: 1 }, text: testo } }]
+        })
+      });
+      if (!updateRes.ok) {
+        const errData = await updateRes.json();
+        throw new Error(errData.error?.message || 'Errore scrittura testo nel Google Doc');
+      }
+
+      return docFile.webViewLink || `https://docs.google.com/document/d/${docFile.id}/edit`;
+    }
+
+    // 4. Crea l'evento sul Google Calendar principale dell'utente
+    async function creaEventoCalendarUtente(appuntamento) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome';
+      const eventBody = {
+        summary: appuntamento.titolo || 'Appuntamento',
+        description: appuntamento.note || '',
+        start: { dateTime: appuntamento.inizio_iso, timeZone: tz },
+        end: { dateTime: appuntamento.fine_iso, timeZone: tz }
+      };
+
+      const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(eventBody)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Errore creazione evento Calendar');
+      return data.htmlLink || 'https://calendar.google.com/';
+    }
+
+    btnSend.addEventListener('click', () => {
+      if (!currentBlob || !accessToken) return;
+      btnSend.disabled = true;
+      setStatus('info', 'Analisi con Gemini in corso...');
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result || '');
+        const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : '';
+
+        try {
+          // Chiamata ad Apps Script per la sola analisi AI
+          const aiRes = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              base64Data: base64Data,
+              mimeType: currentBlob.type || 'audio/webm',
+              fileName: currentFileName
+            })
+          });
+
+          const aiJson = await aiRes.json();
+          if (aiJson.status !== 'ok' || !aiJson.analisi) {
+            throw new Error(aiJson.message || 'Errore analisi Gemini');
+          }
+
+          const analisi = aiJson.analisi;
+          setStatus('info', 'Salvataggio nel tuo Google Drive / Calendar...');
+
+          const folderId = await ottieniOCreaCartellaUtente();
+          await salvaAudioSuDriveUtente(currentBlob, currentFileName, folderId);
+
+          if (analisi.intent === 'appuntamento' && analisi.appuntamento) {
+            const eventUrl = await creaEventoCalendarUtente(analisi.appuntamento);
+            setStatus(
+              'ok',
+              `Appuntamento aggiunto al tuo Calendar!\nTitolo: ${analisi.appuntamento.titolo}`,
+              eventUrl,
+              'Apri su Google Calendar →'
+            );
+          } else {
+            const appunto = analisi.appunto || {
+              titolo: 'Nota vocale',
+              contenuto: analisi.testo_originale || ''
+            };
+            const docUrl = await creaDocUtente(appunto, folderId);
+            setStatus(
+              'ok',
+              `Appunto salvato nei tuoi Google Docs!\nTitolo: ${appunto.titolo}`,
+              docUrl,
+              'Apri il Google Doc →'
+            );
+          }
+        } catch (err) {
+          setStatus('err', 'Errore: ' + err.message);
+        } finally {
+          btnSend.disabled = false;
+        }
+      };
+      reader.readAsDataURL(currentBlob);
+    });
+  </script>
+</body>
+</html>

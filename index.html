@@ -192,12 +192,15 @@
       'https://www.googleapis.com/auth/calendar.events'
     ].join(' ');
 
+    const STORAGE_KEY = 'note_vocali_google_token';
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
 
     let tokenClient = null;
     let accessToken = null;
+    let tokenExpiry = 0;
     let mediaRecorder = null;
     let activeStream = null;
     let chunks = [];
@@ -236,6 +239,38 @@
     function clearStatus() {
       statusBox.className = 'status';
       statusBox.textContent = '';
+    }
+
+    function salvaTokenInCache(token, expiresInSec) {
+      const scadenzaMs = Date.now() + (Number(expiresInSec || 3600) - 60) * 1000;
+      accessToken = token;
+      tokenExpiry = scadenzaMs;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          accessToken: token,
+          tokenExpiry: scadenzaMs
+        }));
+      } catch (e) {}
+    }
+
+    function leggiTokenDaCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (data.accessToken && data.tokenExpiry && Date.now() < data.tokenExpiry) {
+          return data;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function pulisciTokenCache() {
+      accessToken = null;
+      tokenExpiry = 0;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
     }
 
     function fermaStreamMicrofono() {
@@ -305,12 +340,21 @@
             setStatus('err', 'Errore autenticazione Google: ' + tokenResponse.error);
             return;
           }
-          accessToken = tokenResponse.access_token;
+          salvaTokenInCache(tokenResponse.access_token, tokenResponse.expires_in);
           userLabel.textContent = 'Connesso a Google';
           aggiornaStatoLogin(true);
           setStatus('info', 'Accesso effettuato! Ora puoi registrare o caricare un audio.');
         }
       });
+
+      const cached = leggiTokenDaCache();
+      if (cached) {
+        accessToken = cached.accessToken;
+        tokenExpiry = cached.tokenExpiry;
+        userLabel.textContent = 'Connesso a Google';
+        aggiornaStatoLogin(true);
+        setStatus('info', 'Sessione ripristinata! Pronto per registrare.');
+      }
     };
 
     btnLogin.addEventListener('click', () => {
@@ -318,14 +362,14 @@
         setStatus('err', 'Libreria Google non ancora caricata, riprova tra un attimo.');
         return;
       }
-      tokenClient.requestAccessToken({ prompt: 'consent' });
+      tokenClient.requestAccessToken({ prompt: '' });
     });
 
     btnLogout.addEventListener('click', () => {
       if (accessToken) {
         google.accounts.oauth2.revoke(accessToken, () => {});
       }
-      accessToken = null;
+      pulisciTokenCache();
       aggiornaStatoLogin(false);
       setStatus('info', 'Disconnesso.');
     });

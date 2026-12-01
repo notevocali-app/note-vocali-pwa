@@ -5,178 +5,506 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Note Vocali AI</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" id="metaThemeColor" content="#4f46e5" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      margin: 0;
-      padding: 20px;
-      background: #f3f4f6;
-      color: #111827;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      box-sizing: border-box;
+    :root {
+      /* Stile A: Modern Minimal (Default) */
+      --bg-gradient: linear-gradient(160deg, #eef2ff 0%, #f8fafc 45%, #ede9fe 100%);
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(255, 255, 255, 0.9);
+      --card-shadow: 0 20px 45px rgba(79, 70, 229, 0.10);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --mic-bg: linear-gradient(135deg, #f43f5e, #e11d48);
+      --mic-ring: rgba(244, 63, 94, 0.22);
+      --mic-recording: #1e293b;
+      --surface-subtle: #f1f5f9;
+      --border-subtle: #e2e8f0;
+      --badge-ok-bg: #ecfdf5;
+      --badge-ok-text: #065f46;
+      --badge-ok-border: #a7f3d0;
+      --status-info-bg: #eef2ff;
+      --status-info-text: #3730a3;
+      --status-ok-bg: #ecfdf5;
+      --status-ok-text: #065f46;
+      --status-err-bg: #fef2f2;
+      --status-err-text: #991b1b;
     }
+
+    body.theme-dark {
+      /* Stile B: Dark Studio */
+      --bg-gradient: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #020617 100%);
+      --card-bg: rgba(30, 41, 59, 0.88);
+      --card-border: rgba(56, 189, 248, 0.18);
+      --card-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --accent-soft: rgba(6, 182, 212, 0.16);
+      --mic-bg: linear-gradient(135deg, #ef4444, #dc2626);
+      --mic-ring: rgba(239, 68, 68, 0.28);
+      --mic-recording: #0284c7;
+      --surface-subtle: #0f172a;
+      --border-subtle: #334155;
+      --badge-ok-bg: rgba(16, 185, 129, 0.15);
+      --badge-ok-text: #6ee7b7;
+      --badge-ok-border: rgba(16, 185, 129, 0.35);
+      --status-info-bg: rgba(6, 182, 212, 0.14);
+      --status-info-text: #67e8f9;
+      --status-ok-bg: rgba(16, 185, 129, 0.15);
+      --status-ok-text: #6ee7b7;
+      --status-err-bg: rgba(239, 68, 68, 0.16);
+      --status-err-text: #fca5a5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      min-height: 100dvh;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
     .app-container {
       width: 100%;
       max-width: 440px;
-      background: #ffffff;
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
-      box-sizing: border-box;
-    }
-    h1 { font-size: 1.4rem; margin: 0 0 6px 0; text-align: center; }
-    p.sub { font-size: 0.9rem; color: #6b7280; text-align: center; margin: 0 0 20px 0; }
-    .auth-box {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 18px;
-      text-align: center;
-    }
-    .btn-google {
-      width: 100%;
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid #d1d5db;
-      background: #ffffff;
-      color: #111827;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .user-badge {
-      font-size: 0.85rem;
-      color: #065f46;
-      background: #ecfdf5;
-      padding: 8px 10px;
-      border-radius: 8px;
-      display: none;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 28px;
+      padding: 22px 20px 24px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
+      transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* Header compatto */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .top-actions {
+      display: flex;
       align-items: center;
       gap: 8px;
     }
-    .btn-logout {
-      background: transparent;
-      border: none;
-      color: #dc2626;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: underline;
-    }
-    .mic-wrapper {
-      display: flex;
-      justify-content: center;
-      margin: 18px 0;
-    }
-    .btn-mic {
-      width: 92px;
-      height: 92px;
+
+    .btn-theme {
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
-      border: none;
-      background: #ef4444;
-      color: white;
-      font-size: 1rem;
-      font-weight: bold;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
-      transition: transform 0.15s, background 0.2s;
+      transition: transform 0.15s ease, background 0.2s ease;
     }
-    .btn-mic:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
-    .btn-mic.recording {
-      background: #1f2937;
-      animation: pulse 1.2s infinite;
+    .btn-theme:active { transform: scale(0.92); }
+
+    .auth-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      cursor: pointer;
     }
-    @keyframes pulse {
+
+    .auth-pill.connected {
+      background: var(--badge-ok-bg);
+      color: var(--badge-ok-text);
+      border-color: var(--badge-ok-border);
+      cursor: default;
+    }
+
+    .dot-online {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .btn-logout-mini {
+      background: none;
+      border: none;
+      color: #ef4444;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0 2px;
+      margin-left: 2px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .subtitle {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin: 0 0 18px 0;
+      line-height: 1.4;
+    }
+
+    /* Area centrale registrazione */
+    .recorder-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0 10px;
+      flex-grow: 1;
+    }
+
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-main);
+      margin-bottom: 18px;
+      opacity: 0.35;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+    .timer-display.active {
+      opacity: 1;
+      color: #ef4444;
+    }
+
+    .mic-ring-outer {
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: var(--mic-ring);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease;
+    }
+    .mic-ring-outer.recording {
+      animation: ringPulse 1.4s infinite ease-in-out;
+    }
+
+    @keyframes ringPulse {
       0% { transform: scale(1); }
-      50% { transform: scale(1.08); }
+      50% { transform: scale(1.1); }
       100% { transform: scale(1); }
     }
-    .btn-send {
-      width: 100%;
-      padding: 14px;
+
+    .btn-mic {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
       border: none;
-      border-radius: 12px;
-      background: #2563eb;
-      color: white;
-      font-size: 1rem;
+      background: var(--mic-bg);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.35);
+      transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-mic:active:not(:disabled) { transform: scale(0.95); }
+    .btn-mic:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-mic.recording {
+      background: var(--mic-recording);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+    }
+
+    .file-upload-row {
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .file-upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 16px;
+      transition: opacity 0.2s ease;
     }
-    .btn-send:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-reset {
+    .file-upload-btn.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    audio {
       width: 100%;
-      padding: 11px;
-      border: 1px solid #d1d5db;
-      border-radius: 12px;
-      background: #f9fafb;
-      color: #374151;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-    .btn-reset:hover { background: #f3f4f6; }
-    .btn-reset:disabled { opacity: 0.45; cursor: not-allowed; }
-    .status {
       margin-top: 16px;
-      padding: 14px;
       border-radius: 12px;
+      height: 40px;
+    }
+
+    /* Riquadro scelta calendario multiplo */
+    .calendar-picker-card {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+    .calendar-picker-card.visible { display: block; }
+
+    .calendar-picker-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      color: var(--text-main);
+    }
+    .calendar-picker-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0 0 10px 0;
+    }
+    .calendar-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--card-bg);
+      color: var(--text-main);
       font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    /* Azioni principali */
+    .actions-area {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.2s ease, opacity 0.2s ease, transform 0.12s ease;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.99); }
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .btn-secondary.visible { display: flex; }
+
+    /* Box stato */
+    .status {
+      margin-top: 14px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      line-height: 1.45;
       display: none;
       white-space: pre-wrap;
       word-break: break-word;
     }
-    .status.info { display: block; background: #eff6ff; color: #1e40af; }
-    .status.ok { display: block; background: #ecfdf5; color: #065f46; }
-    .status.err { display: block; background: #fef2f2; color: #991b1b; }
+    .status.info { display: block; background: var(--status-info-bg); color: var(--status-info-text); }
+    .status.ok { display: block; background: var(--status-ok-bg); color: var(--status-ok-text); }
+    .status.err { display: block; background: var(--status-err-bg); color: var(--status-err-text); }
+
     .result-link {
       display: inline-block;
       margin-top: 8px;
-      color: #1d4ed8;
-      font-weight: 600;
+      color: var(--accent);
+      font-weight: 700;
       text-decoration: underline;
     }
-    audio { width: 100%; margin-top: 14px; }
   </style>
 </head>
 <body>
   <div class="app-container">
-    <h1>Note Vocali AI</h1>
-    <p class="sub">Accedi con Google per salvare su Drive, Docs e Calendar del tuo account.</p>
+    <div>
+      <!-- Header con switch tema e pillola Google -->
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </div>
+          <h1>Note Vocali AI</h1>
+        </div>
 
-    <div class="auth-box">
-      <button id="btnLogin" class="btn-google" type="button">Accedi con Google</button>
-      <div id="userBadge" class="user-badge">
-        <span id="userLabel">Account Google collegato</span>
-        <button id="btnLogout" class="btn-logout" type="button">Disconnetti</button>
+        <div class="top-actions">
+          <button id="btnTheme" class="btn-theme" type="button" title="Cambia tema" aria-label="Cambia tema">
+            <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+            <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </button>
+
+          <button id="btnLogin" class="auth-pill" type="button">Accedi</button>
+
+          <div id="userBadge" class="auth-pill connected" style="display:none;">
+            <span class="dot-online"></span>
+            <span>Google</span>
+            <button id="btnLogout" class="btn-logout-mini" type="button" title="Disconnetti" aria-label="Disconnetti">×</button>
+          </div>
+        </div>
       </div>
+
+      <p class="subtitle">Registra un pensiero o un impegno: Gemini lo salva su Docs o Calendar del tuo account.</p>
     </div>
 
-    <div class="mic-wrapper">
-      <button id="btnMic" class="btn-mic" type="button" disabled>Registra</button>
+    <!-- Area centrale microfono -->
+    <div class="recorder-stage">
+      <div id="timerDisplay" class="timer-display">00:00</div>
+
+      <div id="micRing" class="mic-ring-outer">
+        <button id="btnMic" class="btn-mic" type="button" disabled>
+          <svg id="micIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+          <span id="micLabel">Registra</span>
+        </button>
+      </div>
+
+      <div class="file-upload-row">
+        <label id="fileLabel" for="fileInput" class="file-upload-btn disabled">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Carica file audio
+        </label>
+        <input id="fileInput" type="file" accept="audio/*,.opus" style="display:none;" disabled />
+      </div>
+
+      <audio id="previewAudio" controls style="display:none;"></audio>
     </div>
 
-    <div style="text-align:center; margin-top:8px;">
-      <label id="fileLabel" for="fileInput" style="font-size:0.85rem; color:#2563eb; text-decoration:underline; cursor:pointer; opacity:0.5;">
-        Oppure carica un file audio dal telefono
-      </label>
-      <input id="fileInput" type="file" accept="audio/*,.opus" style="display:none;" disabled />
+    <div>
+      <!-- Riquadro selezione calendario (visibile solo se ci sono più calendari per un appuntamento) -->
+      <div id="calendarPickerCard" class="calendar-picker-card">
+        <p id="pendingEventTitle" class="calendar-picker-title">Scegli il calendario</p>
+        <p id="pendingEventDetails" class="calendar-picker-sub"></p>
+        <select id="calendarSelect" class="calendar-select"></select>
+        <button id="btnConfirmCalendar" class="btn-primary" type="button">Conferma e salva evento</button>
+      </div>
+
+      <!-- Pulsanti azione -->
+      <div class="actions-area">
+        <button id="btnSend" class="btn-primary" type="button" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+          Invia e Smista
+        </button>
+
+        <button id="btnReset" class="btn-secondary" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          Nuova registrazione
+        </button>
+      </div>
+
+      <div id="statusBox" class="status"></div>
     </div>
-
-    <audio id="previewAudio" controls style="display:none;"></audio>
-
-    <button id="btnSend" class="btn-send" type="button" disabled>Invia e Smista</button>
-    <button id="btnReset" class="btn-reset" type="button" disabled>Nuova registrazione</button>
-
-    <div id="statusBox" class="status"></div>
   </div>
 
   <script>
@@ -189,10 +517,13 @@
     const SCOPES = [
       'https://www.googleapis.com/auth/drive.file',
       'https://www.googleapis.com/auth/documents',
-      'https://www.googleapis.com/auth/calendar.events'
+      'https://www.googleapis.com/auth/calendar.events',
+      'https://www.googleapis.com/auth/calendar.readonly'
     ].join(' ');
 
-    const STORAGE_KEY = 'note_vocali_google_token';
+    const STORAGE_KEY = 'note_vocali_google_token_v2';
+    const THEME_KEY = 'note_vocali_theme';
+    const LAST_CALENDAR_KEY = 'note_vocali_last_calendar';
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
@@ -201,25 +532,65 @@
     let tokenClient = null;
     let accessToken = null;
     let tokenExpiry = 0;
+    let silentRefreshResolver = null;
+
     let mediaRecorder = null;
     let activeStream = null;
     let chunks = [];
     let currentBlob = null;
     let currentFileName = null;
     let isRecording = false;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+
+    let userCalendars = [];
+    let pendingAppuntamento = null;
+
+    const btnTheme = document.getElementById('btnTheme');
+    const iconSun = document.getElementById('iconSun');
+    const iconMoon = document.getElementById('iconMoon');
+    const metaThemeColor = document.getElementById('metaThemeColor');
 
     const btnLogin = document.getElementById('btnLogin');
     const btnLogout = document.getElementById('btnLogout');
     const userBadge = document.getElementById('userBadge');
-    const userLabel = document.getElementById('userLabel');
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const micRing = document.getElementById('micRing');
     const btnMic = document.getElementById('btnMic');
-    const btnSend = document.getElementById('btnSend');
-    const btnReset = document.getElementById('btnReset');
+    const micLabel = document.getElementById('micLabel');
     const fileInput = document.getElementById('fileInput');
     const fileLabel = document.getElementById('fileLabel');
     const previewAudio = document.getElementById('previewAudio');
+
+    const calendarPickerCard = document.getElementById('calendarPickerCard');
+    const pendingEventTitle = document.getElementById('pendingEventTitle');
+    const pendingEventDetails = document.getElementById('pendingEventDetails');
+    const calendarSelect = document.getElementById('calendarSelect');
+    const btnConfirmCalendar = document.getElementById('btnConfirmCalendar');
+
+    const btnSend = document.getElementById('btnSend');
+    const btnReset = document.getElementById('btnReset');
     const statusBox = document.getElementById('statusBox');
 
+    // --- Gestione Tema (Modern Minimal / Dark Studio) ---
+    function applicaTema(tema) {
+      const isDark = tema === 'dark';
+      document.body.classList.toggle('theme-dark', isDark);
+      iconSun.style.display = isDark ? 'block' : 'none';
+      iconMoon.style.display = isDark ? 'none' : 'block';
+      metaThemeColor.setAttribute('content', isDark ? '#0f172a' : '#4f46e5');
+      try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+    }
+
+    applicaTema(localStorage.getItem(THEME_KEY) || 'light');
+
+    btnTheme.addEventListener('click', () => {
+      const next = document.body.classList.contains('theme-dark') ? 'light' : 'dark';
+      applicaTema(next);
+    });
+
+    // --- Messaggi di stato ---
     function setStatus(type, text, linkUrl, linkText) {
       statusBox.className = 'status ' + type;
       statusBox.textContent = text;
@@ -241,8 +612,9 @@
       statusBox.textContent = '';
     }
 
+    // --- Gestione Token & Rinnovo Silenzioso ---
     function salvaTokenInCache(token, expiresInSec) {
-      const scadenzaMs = Date.now() + (Number(expiresInSec || 3600) - 60) * 1000;
+      const scadenzaMs = Date.now() + (Number(expiresInSec || 3600) - 90) * 1000;
       accessToken = token;
       tokenExpiry = scadenzaMs;
       try {
@@ -268,9 +640,61 @@
     function pulisciTokenCache() {
       accessToken = null;
       tokenExpiry = 0;
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch (e) {}
+      userCalendars = [];
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    }
+
+    async function assicuraTokenValido() {
+      if (accessToken && Date.now() < tokenExpiry) {
+        return true;
+      }
+      if (!tokenClient) return false;
+
+      return new Promise((resolve) => {
+        silentRefreshResolver = resolve;
+        try {
+          tokenClient.requestAccessToken({ prompt: 'none' });
+          setTimeout(() => {
+            if (silentRefreshResolver) {
+              silentRefreshResolver(false);
+              silentRefreshResolver = null;
+            }
+          }, 4500);
+        } catch (e) {
+          silentRefreshResolver = null;
+          resolve(false);
+        }
+      });
+    }
+
+    // --- Timer Registrazione ---
+    function formattaTempo(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function avviaTimer() {
+      fermaTimer();
+      secondsElapsed = 0;
+      timerDisplay.textContent = '00:00';
+      timerDisplay.classList.add('active');
+      timerInterval = setInterval(() => {
+        secondsElapsed++;
+        timerDisplay.textContent = formattaTempo(secondsElapsed);
+      }, 1000);
+    }
+
+    function fermaTimer(resetTesto) {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerDisplay.classList.remove('active');
+      if (resetTesto) {
+        secondsElapsed = 0;
+        timerDisplay.textContent = '00:00';
+      }
     }
 
     function fermaStreamMicrofono() {
@@ -278,6 +702,11 @@
         activeStream.getTracks().forEach(t => t.stop());
         activeStream = null;
       }
+    }
+
+    function nascondiSceltaCalendario() {
+      pendingAppuntamento = null;
+      calendarPickerCard.classList.remove('visible');
     }
 
     function resetRegistratore(mantieniEsito) {
@@ -290,18 +719,21 @@
       chunks = [];
       currentBlob = null;
       currentFileName = null;
+      fermaTimer(true);
       fermaStreamMicrofono();
+      nascondiSceltaCalendario();
 
       fileInput.value = '';
       previewAudio.pause();
       previewAudio.removeAttribute('src');
       previewAudio.style.display = 'none';
 
-      btnMic.textContent = 'Registra';
+      micLabel.textContent = 'Registra';
       btnMic.classList.remove('recording');
+      micRing.classList.remove('recording');
       btnMic.disabled = !accessToken;
       btnSend.disabled = true;
-      btnReset.disabled = !accessToken;
+      btnReset.classList.remove('visible');
 
       if (!mantieniEsito) {
         clearStatus();
@@ -311,23 +743,37 @@
       }
     }
 
+    // --- Recupero Calendari dell'Utente ---
+    async function caricaCalendariUtente() {
+      if (!accessToken) return;
+      try {
+        const res = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=writer', {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        userCalendars = (data.items || []).filter(c => !c.deleted);
+      } catch (e) {
+        userCalendars = [];
+      }
+    }
+
     function aggiornaStatoLogin(connesso) {
       if (connesso) {
         btnLogin.style.display = 'none';
-        userBadge.style.display = 'flex';
+        userBadge.style.display = 'inline-flex';
         btnMic.disabled = false;
         fileInput.disabled = false;
-        fileLabel.style.opacity = '1';
-        btnReset.disabled = false;
+        fileLabel.classList.remove('disabled');
+        caricaCalendariUtente();
       } else {
         resetRegistratore(true);
-        btnLogin.style.display = 'block';
+        btnLogin.style.display = 'inline-flex';
         userBadge.style.display = 'none';
         btnMic.disabled = true;
         fileInput.disabled = true;
-        fileLabel.style.opacity = '0.5';
+        fileLabel.classList.add('disabled');
         btnSend.disabled = true;
-        btnReset.disabled = true;
       }
     }
 
@@ -337,13 +783,27 @@
         scope: SCOPES,
         callback: (tokenResponse) => {
           if (tokenResponse.error) {
+            if (silentRefreshResolver) {
+              const res = silentRefreshResolver;
+              silentRefreshResolver = null;
+              res(false);
+              return;
+            }
             setStatus('err', 'Errore autenticazione Google: ' + tokenResponse.error);
             return;
           }
+
           salvaTokenInCache(tokenResponse.access_token, tokenResponse.expires_in);
-          userLabel.textContent = 'Connesso a Google';
           aggiornaStatoLogin(true);
-          setStatus('info', 'Accesso effettuato! Ora puoi registrare o caricare un audio.');
+
+          if (silentRefreshResolver) {
+            const res = silentRefreshResolver;
+            silentRefreshResolver = null;
+            res(true);
+            return;
+          }
+
+          setStatus('info', 'Connesso! Tocca il microfono per iniziare.');
         }
       });
 
@@ -351,15 +811,14 @@
       if (cached) {
         accessToken = cached.accessToken;
         tokenExpiry = cached.tokenExpiry;
-        userLabel.textContent = 'Connesso a Google';
         aggiornaStatoLogin(true);
-        setStatus('info', 'Sessione ripristinata! Pronto per registrare.');
+        setStatus('info', 'Bentornata! Sessione attiva e pronta.');
       }
     };
 
     btnLogin.addEventListener('click', () => {
       if (!tokenClient) {
-        setStatus('err', 'Libreria Google non ancora caricata, riprova tra un attimo.');
+        setStatus('err', 'Libreria Google in caricamento, riprova tra un attimo.');
         return;
       }
       tokenClient.requestAccessToken({ prompt: '' });
@@ -371,7 +830,7 @@
       }
       pulisciTokenCache();
       aggiornaStatoLogin(false);
-      setStatus('info', 'Disconnesso.');
+      setStatus('info', 'Disconnesso da Google.');
     });
 
     btnReset.addEventListener('click', () => {
@@ -383,12 +842,29 @@
       currentFileName = fileName;
       previewAudio.src = URL.createObjectURL(blob);
       previewAudio.style.display = 'block';
-      btnReset.disabled = false;
+      btnReset.classList.add('visible');
+      nascondiSceltaCalendario();
       if (accessToken) btnSend.disabled = false;
+    }
+
+    async function verificaPermessoMicrofono() {
+      if (!navigator.permissions || !navigator.permissions.query) return 'prompt';
+      try {
+        const res = await navigator.permissions.query({ name: 'microphone' });
+        return res.state;
+      } catch (e) {
+        return 'prompt';
+      }
     }
 
     btnMic.addEventListener('click', async () => {
       if (!isRecording) {
+        const permState = await verificaPermessoMicrofono();
+        if (permState === 'denied') {
+          setStatus('err', 'Accesso al microfono bloccato nelle impostazioni del browser.');
+          return;
+        }
+
         try {
           activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           chunks = [];
@@ -408,30 +884,37 @@
 
           mediaRecorder.start();
           isRecording = true;
-          btnMic.textContent = 'Stop';
+          avviaTimer();
+          micLabel.textContent = 'Stop';
           btnMic.classList.add('recording');
+          micRing.classList.add('recording');
           btnSend.disabled = true;
-          setStatus('info', 'Sto ascoltando... tocca Stop quando hai finito.');
+          nascondiSceltaCalendario();
+          setStatus('info', 'Registrazione in corso... tocca Stop quando hai finito.');
         } catch (err) {
           fermaStreamMicrofono();
-          setStatus('err', 'Permesso microfono negato: ' + err.message);
+          setStatus('err', 'Permesso microfono non concesso: ' + err.message);
         }
       } else {
         mediaRecorder.stop();
         isRecording = false;
-        btnMic.textContent = 'Registra';
+        fermaTimer(false);
+        micLabel.textContent = 'Registra';
         btnMic.classList.remove('recording');
-        setStatus('info', 'Registrazione pronta. Premi "Invia e Smista".');
+        micRing.classList.remove('recording');
+        setStatus('info', 'Audio pronto. Premi "Invia e Smista".');
       }
     });
 
     fileInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      fermaTimer(true);
       impostaAudio(file, file.name);
-      setStatus('info', 'File caricato: ' + file.name);
+      setStatus('info', 'File selezionato: ' + file.name);
     });
 
+    // --- API Google Drive / Docs / Calendar ---
     async function ottieniOCreaCartellaUtente() {
       const q = encodeURIComponent("name = 'Note Vocali AI' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
       const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
@@ -516,7 +999,8 @@
       return docFile.webViewLink || `https://docs.google.com/document/d/${docFile.id}/edit`;
     }
 
-    async function creaEventoCalendarUtente(appuntamento) {
+    async function creaEventoCalendarUtente(appuntamento, calendarId) {
+      const targetCalendar = encodeURIComponent(calendarId || 'primary');
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Rome';
       const eventBody = {
         summary: appuntamento.titolo || 'Appuntamento',
@@ -525,7 +1009,7 @@
         end: { dateTime: appuntamento.fine_iso, timeZone: tz }
       };
 
-      const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+      const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${targetCalendar}/events`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -538,10 +1022,88 @@
       return data.htmlLink || 'https://calendar.google.com/';
     }
 
-    btnSend.addEventListener('click', () => {
-      if (!currentBlob || !accessToken) return;
+    function mostraSelettoreCalendario(appuntamento) {
+      pendingAppuntamento = appuntamento;
+      pendingEventTitle.textContent = `Appuntamento: ${appuntamento.titolo || 'Nuovo evento'}`;
+
+      let dataFormattata = '';
+      if (appuntamento.inizio_iso) {
+        try {
+          dataFormattata = new Date(appuntamento.inizio_iso).toLocaleString('it-IT', {
+            dateStyle: 'medium',
+            timeStyle: 'short'
+          });
+        } catch (e) {}
+      }
+      pendingEventDetails.textContent = dataFormattata
+        ? `Quando: ${dataFormattata} — Seleziona su quale calendario salvarlo:`
+        : 'Seleziona su quale calendario salvarlo:';
+
+      const savedCal = localStorage.getItem(LAST_CALENDAR_KEY);
+      calendarSelect.innerHTML = '';
+
+      userCalendars.forEach((cal) => {
+        const opt = document.createElement('option');
+        opt.value = cal.id;
+        opt.textContent = cal.primary ? `${cal.summary} (Principale)` : cal.summary;
+        if (savedCal && cal.id === savedCal) {
+          opt.selected = true;
+        } else if (!savedCal && cal.primary) {
+          opt.selected = true;
+        }
+        calendarSelect.appendChild(opt);
+      });
+
+      calendarPickerCard.classList.add('visible');
+      setStatus('info', 'Appuntamento riconosciuto! Scegli il calendario qui sopra e conferma.');
+    }
+
+    btnConfirmCalendar.addEventListener('click', async () => {
+      if (!pendingAppuntamento) return;
+      btnConfirmCalendar.disabled = true;
+      setStatus('info', 'Salvataggio evento nel calendario scelto...');
+
+      try {
+        const valido = await assicuraTokenValido();
+        if (!valido) {
+          throw new Error('Sessione scaduta. Tocca "Accedi" in alto e riprova.');
+        }
+
+        const chosenCalId = calendarSelect.value || 'primary';
+        const chosenCalName = calendarSelect.options[calendarSelect.selectedIndex]?.textContent || 'Calendar';
+        try { localStorage.setItem(LAST_CALENDAR_KEY, chosenCalId); } catch (e) {}
+
+        const eventUrl = await creaEventoCalendarUtente(pendingAppuntamento, chosenCalId);
+        const titoloSalvato = pendingAppuntamento.titolo;
+        nascondiSceltaCalendario();
+
+        setStatus(
+          'ok',
+          `Appuntamento aggiunto a "${chosenCalName}"!\nTitolo: ${titoloSalvato}`,
+          eventUrl,
+          'Apri su Google Calendar →'
+        );
+      } catch (err) {
+        setStatus('err', 'Errore: ' + err.message);
+      } finally {
+        btnConfirmCalendar.disabled = false;
+        btnMic.disabled = false;
+      }
+    });
+
+    btnSend.addEventListener('click', async () => {
+      if (!currentBlob) return;
+
+      const tokenOk = await assicuraTokenValido();
+      if (!tokenOk) {
+        aggiornaStatoLogin(false);
+        setStatus('err', 'La sessione Google è scaduta: tocca "Accedi" in alto e poi premi di nuovo "Invia e Smista".');
+        return;
+      }
+
       btnSend.disabled = true;
       btnMic.disabled = true;
+      nascondiSceltaCalendario();
       setStatus('info', 'Analisi con Gemini in corso...');
 
       const reader = new FileReader();
@@ -566,13 +1128,24 @@
           }
 
           const analisi = aiJson.analisi;
-          setStatus('info', 'Salvataggio nel tuo Google Drive / Calendar...');
+          setStatus('info', 'Salvataggio audio su Google Drive...');
 
           const folderId = await ottieniOCreaCartellaUtente();
           await salvaAudioSuDriveUtente(currentBlob, currentFileName, folderId);
 
           if (analisi.intent === 'appuntamento' && analisi.appuntamento) {
-            const eventUrl = await creaEventoCalendarUtente(analisi.appuntamento);
+            if (userCalendars.length === 0) {
+              await caricaCalendariUtente();
+            }
+
+            if (userCalendars.length > 1) {
+              mostraSelettoreCalendario(analisi.appuntamento);
+              btnMic.disabled = false;
+              btnReset.classList.add('visible');
+              return;
+            }
+
+            const eventUrl = await creaEventoCalendarUtente(analisi.appuntamento, 'primary');
             setStatus(
               'ok',
               `Appuntamento aggiunto al tuo Calendar!\nTitolo: ${analisi.appuntamento.titolo}`,
@@ -592,7 +1165,9 @@
               'Apri il Google Doc →'
             );
           }
+
           btnMic.disabled = false;
+          btnReset.classList.add('visible');
         } catch (err) {
           setStatus('err', 'Errore: ' + err.message);
           btnMic.disabled = false;
